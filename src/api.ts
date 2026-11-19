@@ -121,6 +121,8 @@ export interface CursoConfig {
     inscriptionDate?: string
     month?: string
     schedule?: string
+    /** Resolución ministerial que avala la carrera. */
+    aval?: string
     inscriptionFee?: string
     inscriptionDocs?: string
     /* cuerpo */

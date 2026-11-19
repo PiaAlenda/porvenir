@@ -20,6 +20,7 @@ export const CareerEnrollPanel = ({ career, onEnroll, available = true }: Enroll
         { label: "Modalidad", value: career.modality },
         ...(career.month ? [{ label: "Inicio", value: career.month }] : []),
         { label: "Cursada", value: career.schedule },
+        ...(career.aval?.trim() ? [{ label: "Aval", value: career.aval.trim() }] : []),
     ];
 
     return (

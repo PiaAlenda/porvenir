@@ -150,6 +150,7 @@ function buildFromConfig(id: string, c: CursoConfig): Career {
         syllabus: normalizeSyllabus(c, "Nivel Único"),
         teachers: normalizeTeachers(c),
         schedule: c.schedule || "",
+        aval: c.aval || "",
         inscriptionDate: c.inscriptionDate || "",
         month: c.month || undefined,
         inscriptionFee: c.inscriptionFee || "",
@@ -170,6 +171,7 @@ function applyConfig(base: Career, c: CursoConfig): Career {
     if (c.inscriptionDate !== undefined) next.inscriptionDate = c.inscriptionDate
     if (c.month !== undefined) next.month = c.month || undefined
     if (c.schedule !== undefined) next.schedule = c.schedule
+    if (c.aval !== undefined) next.aval = c.aval
     if (c.inscriptionFee !== undefined) next.inscriptionFee = c.inscriptionFee
     if (c.inscriptionDocs !== undefined) next.inscriptionDocs = c.inscriptionDocs
     if (c.salidaLaboral) next.salidaLaboral = c.salidaLaboral.map((s) => s.trim()).filter(Boolean)

@@ -25,31 +25,31 @@ export interface ContractPDFProps {
 
 const styles = StyleSheet.create({
     page: {
-        paddingTop: 32,
-        paddingBottom: 36,
-        paddingHorizontal: 40,
+        paddingTop: 24,
+        paddingBottom: 26,
+        paddingHorizontal: 34,
         fontFamily: "Helvetica",
-        fontSize: 9,
-        lineHeight: 1.35,
+        fontSize: 8.5,
+        lineHeight: 1.25,
         color: "#1f2937",
     },
     headerRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 10,
-        paddingBottom: 8,
+        marginBottom: 7,
+        paddingBottom: 5,
         borderBottomWidth: 1.5,
         borderBottomColor: "#4d0706",
     },
     headerLogoLeft: {
-        width: 32,
-        height: 64,
+        width: 26,
+        height: 50,
         objectFit: "contain",
     },
     headerLogoRight: {
-        width: 64,
-        height: 42,
+        width: 54,
+        height: 36,
         objectFit: "contain",
     },
     headerCenter: {
@@ -78,9 +78,9 @@ const styles = StyleSheet.create({
     },
     paragraph: {
         textAlign: "justify",
-        marginBottom: 8,
-        fontSize: 9,
-        lineHeight: 1.4,
+        marginBottom: 5,
+        fontSize: 8.5,
+        lineHeight: 1.28,
     },
     value: {
         fontWeight: "bold",
@@ -89,55 +89,58 @@ const styles = StyleSheet.create({
     fechaRow: {
         flexDirection: "row",
         justifyContent: "flex-end",
-        marginTop: 4,
-        marginBottom: 10,
+        marginTop: 2,
+        marginBottom: 6,
     },
     fechaText: {
-        fontSize: 9,
+        fontSize: 8.5,
         fontWeight: "bold",
         color: "#374151",
     },
     clause: {
-        marginBottom: 7,
+        marginBottom: 4.5,
     },
     clauseHeading: {
-        fontSize: 9,
+        fontSize: 8.5,
         fontWeight: "bold",
         textAlign: "justify",
-        lineHeight: 1.3,
+        lineHeight: 1.22,
         color: "#111827",
     },
     clauseItem: {
-        fontSize: 8.5,
+        fontSize: 8,
         textAlign: "justify",
-        lineHeight: 1.3,
-        marginTop: 2,
+        lineHeight: 1.22,
+        marginTop: 1,
         paddingLeft: 8,
         color: "#1f2937",
     },
     clauseBody: {
-        fontSize: 8.5,
+        fontSize: 8,
         textAlign: "justify",
-        lineHeight: 1.3,
-        marginTop: 3,
+        lineHeight: 1.22,
+        marginTop: 1.5,
         color: "#1f2937",
+    },
+    firmasSpacer: {
+        flexGrow: 1,
     },
     firmasContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "flex-end",
-        marginTop: 18,
-        paddingTop: 8,
+        marginTop: 12,
+        paddingTop: 4,
     },
     firmaBox: {
         width: "30%",
         alignItems: "center",
         justifyContent: "flex-end",
-        minHeight: 60,
+        minHeight: 52,
     },
     firmaImage: {
-        width: 100,
-        height: 44,
+        width: 92,
+        height: 40,
         objectFit: "contain",
         marginBottom: -6,
     },
@@ -259,6 +262,9 @@ export default function ContractPDFDocument(data: ContractPDFProps) {
                             : null}
                     </View>
                 ))}
+
+                {/* Ocupa el resto de la última hoja: las firmas quedan al pie. */}
+                <View style={styles.firmasSpacer} />
 
                 <View style={styles.firmasContainer} wrap={false}>
                     <View style={styles.firmaBox}>

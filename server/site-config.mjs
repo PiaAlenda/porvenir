@@ -26,6 +26,8 @@ const TEXT_LIMITS = {
   inscriptionDate: 60,
   month: 40,
   schedule: 200,
+  /** Resolución ministerial que avala la carrera. */
+  aval: 200,
   inscriptionFee: 60,
   inscriptionDocs: 300,
   video: 500,

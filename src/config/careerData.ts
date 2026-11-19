@@ -25,6 +25,8 @@ export interface Career {
     syllabus: CareerSubject[];
     teachers: Teacher[];
     schedule: string;
+    /** Resolución ministerial que avala la carrera. */
+    aval?: string;
     inscriptionDate: string;
     month?: string;
     inscriptionFee: string;

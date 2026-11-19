@@ -169,6 +169,7 @@ function currentCareerView(id: string, data: CursoConfig | undefined): Career | 
                 image: t.image,
             })),
             schedule: data.schedule || "",
+            aval: data.aval || "",
             inscriptionDate: data.inscriptionDate || "",
             month: data.month,
             inscriptionFee: data.inscriptionFee || "",
@@ -291,6 +292,7 @@ export default function CursoModal({ token, section, existingIds, curso, onClose
         return guardado || (curso ? "" : mesActual())
     })
     const [schedule, setSchedule] = useState(view?.schedule || data?.schedule || "")
+    const [aval, setAval] = useState(view?.aval || data?.aval || "")
     const [cupo, setCupo] = useState(
         typeof data?.cantidadTitulares === "number" ? Math.trunc(data.cantidadTitulares) : 0,
     )
@@ -743,6 +745,7 @@ export default function CursoModal({ token, section, existingIds, curso, onClose
             form.append("inscriptionDate", inscription.trim())
             form.append("month", month.trim())
             form.append("schedule", schedule.trim())
+            form.append("aval", aval.trim())
 
             form.append("cantidadTitulares", String(cupo))
             if (removeImage) form.append("removeImage", "true")
@@ -1653,6 +1656,20 @@ export default function CursoModal({ token, section, existingIds, curso, onClose
                                                 </p>
                                             )}
                                         </div>
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass} htmlFor="curso-aval">
+                                            Aval
+                                        </label>
+                                        <input
+                                            id="curso-aval"
+                                            className={inputClass}
+                                            value={aval}
+                                            onChange={(e) => setAval(limpiarTexto(e.target.value))}
+                                            placeholder="Resolución ministerial. Ej.: Resolución N° 1234-ME-2024"
+                                            maxLength={200}
+                                        />
                                     </div>
 
                                     <p className="text-[11px] font-medium text-gray-400 leading-relaxed flex items-start gap-2">

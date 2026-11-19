@@ -150,6 +150,11 @@ function sinApostrofe(value: ValorExportable): string {
     return bruto.replace(/^'+/, "").trim() || SIN_DATO
 }
 
+/** La secretaría pide los apellidos en mayúscula. */
+function mayusculas(valor: string): string {
+    return valor === SIN_DATO ? valor : valor.toLocaleUpperCase("es-AR")
+}
+
 /* ── Documento ─────────────────────────────────────────────────────────── */
 
 /**
@@ -363,7 +368,7 @@ const GRUPOS = {
 
 const COLUMNAS: Columna[] = [
     // ── Datos personales ──
-    { campo: "apellido", titulo: "Apellido", grupo: GRUPOS.personal, ancho: 22, alineacion: "left", valor: (r) => texto(r.apellido) },
+    { campo: "apellido", titulo: "Apellido", grupo: GRUPOS.personal, ancho: 22, alineacion: "left", valor: (r) => mayusculas(texto(r.apellido)) },
     { campo: "nombre", titulo: "Nombre", grupo: GRUPOS.personal, ancho: 22, alineacion: "left", valor: (r) => texto(r.nombre) },
     { campo: "c_documento", titulo: "Tipo de documento", grupo: GRUPOS.personal, ancho: 14, alineacion: "center", valor: (r) => texto(r.c_documento) },
     { campo: "numeroDocumento", titulo: "DNI", grupo: GRUPOS.personal, ancho: 11, alineacion: "center", formato: "@", valor: (r) => documento(r.numeroDocumento) },
