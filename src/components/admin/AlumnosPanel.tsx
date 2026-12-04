@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { CalendarDays, Check, ZoomIn, ZoomOut, ChevronDown, ChevronLeft, ChevronRight, FileText, FileSpreadsheet, Mail, MoreVertical, Pencil, Phone, Trash2, RotateCw, RefreshCw, Loader2, Users, Search, GraduationCap, X } from "lucide-react"
+import { Award, CalendarDays, Check, ZoomIn, ZoomOut, ChevronDown, ChevronLeft, ChevronRight, FileText, FileSpreadsheet, Mail, MoreVertical, Pencil, Phone, Trash2, RotateCw, RefreshCw, Loader2, Users, Search, GraduationCap, X } from "lucide-react"
 import { api, type Alumno } from "@/api"
 import { sexoLabel } from "@/components/features/home/form/options"
 import { extrasConEtiqueta } from "@/components/features/home/form/formSchema"
 import { ETIQUETAS_CORTAS, PREGUNTAS_FICHA, textoRespuesta } from "@/components/features/home/form/fichaMedica"
 import AlumnoEditModal from "./AlumnoEditModal"
+import CertificadoModal from "./CertificadoModal"
 import { downloadContractPdf } from "@/pdf/downloadContract"
 import { downloadInscripcionXlsx } from "@/lib/excelExport"
 import { activeIds, useSiteConfig } from "@/siteConfig"
@@ -240,6 +241,7 @@ export default function AlumnosPanel({ token }: Props) {
     const [expandedStat, setExpandedStat] = useState<StatId | null>(null)
     const [detailAlumno, setDetailAlumno] = useState<Alumno | null>(null)
     const [menuOpen, setMenuOpen] = useState<string | null>(null)
+    const [certificado, setCertificado] = useState<Alumno | null>(null)
     const actionsRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
     const { config, formOptions } = useSiteConfig()
@@ -345,27 +347,32 @@ export default function AlumnosPanel({ token }: Props) {
         }
     }
 
-    const [guardandoInscripto, setGuardandoInscripto] = useState<Set<string>>(() => new Set())
+    /** Marcas en curso, por "id:campo". */
+    const [guardandoMarca, setGuardandoMarca] = useState<Set<string>>(() => new Set())
 
-    /** Marca o desmarca la inscripción confirmada (pagó). Optimista: revierte si falla. */
-    const toggleInscripto = async (alumno: Alumno) => {
-        if (guardandoInscripto.has(alumno.id)) return
-        const nuevo = !alumno.inscripto
+    /**
+     * Marca o desmarca "inscripto" (pagó) o "aprobado" (aprobó el curso).
+     * Optimista: revierte si falla.
+     */
+    const toggleMarca = async (alumno: Alumno, campo: "inscripto" | "aprobado") => {
+        const key = `${alumno.id}:${campo}`
+        if (guardandoMarca.has(key)) return
+        const nuevo = !alumno[campo]
         const aplicar = (valor: boolean) =>
-            setAlumnos((prev) => prev.map((a) => (a.id === alumno.id ? { ...a, inscripto: valor } : a)))
+            setAlumnos((prev) => prev.map((a) => (a.id === alumno.id ? { ...a, [campo]: valor } : a)))
 
         setError("")
-        setGuardandoInscripto((prev) => new Set(prev).add(alumno.id))
+        setGuardandoMarca((prev) => new Set(prev).add(key))
         aplicar(nuevo)
         try {
-            await api.updateInscripcion(token, alumno.id, { inscripto: nuevo })
+            await api.updateInscripcion(token, alumno.id, { [campo]: nuevo })
         } catch (err) {
             aplicar(!nuevo)
             setError(err instanceof Error ? err.message : "No se pudo actualizar la inscripción")
         } finally {
-            setGuardandoInscripto((prev) => {
+            setGuardandoMarca((prev) => {
                 const next = new Set(prev)
-                next.delete(alumno.id)
+                next.delete(key)
                 return next
             })
         }
@@ -628,8 +635,8 @@ export default function AlumnosPanel({ token }: Props) {
                     <div ref={(el) => { actionsRefs.current[a.id] = el }} className="relative flex items-center shrink-0">
                         <button
                             type="button"
-                            onClick={() => void toggleInscripto(a)}
-                            disabled={guardandoInscripto.has(a.id)}
+                            onClick={() => void toggleMarca(a, "inscripto")}
+                            disabled={guardandoMarca.has(`${a.id}:inscripto`)}
                             aria-pressed={a.inscripto === true}
                             title={a.inscripto ? "Inscripción confirmada. Tocá para desmarcar." : "Marcar como inscripto (pagó)"}
                             className={`mr-1 sm:mr-2 shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-1 sm:px-2.5 text-[10px] sm:text-[11px] font-black cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-60 ${
@@ -640,6 +647,21 @@ export default function AlumnosPanel({ token }: Props) {
                         >
                             <Check className="w-3 h-3" />
                             Inscripto
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void toggleMarca(a, "aprobado")}
+                            disabled={guardandoMarca.has(`${a.id}:aprobado`)}
+                            aria-pressed={a.aprobado === true}
+                            title={a.aprobado ? "Aprobó el curso. Tocá para desmarcar." : "Marcar como aprobado (habilita el certificado)"}
+                            className={`mr-1 sm:mr-2 shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-1 sm:px-2.5 text-[10px] sm:text-[11px] font-black cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                                a.aprobado
+                                    ? "bg-[#4d0706] text-white hover:bg-[#3a0504]"
+                                    : "bg-gray-100 text-gray-400 hover:bg-gray-200 hover:text-gray-500"
+                            }`}
+                        >
+                            <Award className="w-3 h-3" />
+                            Aprobado
                         </button>
                         <button
                             onClick={() => {
@@ -697,6 +719,18 @@ export default function AlumnosPanel({ token }: Props) {
                                     )}
                                     Plantilla
                                 </button>
+                                {a.aprobado && (
+                                    <button
+                                        onClick={() => {
+                                            setMenuOpen(null)
+                                            setCertificado(a)
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-bold text-[#4d0706] hover:bg-[#4d0706]/5 cursor-pointer transition-colors"
+                                    >
+                                        <Award className="w-4 h-4" />
+                                        Certificado
+                                    </button>
+                                )}
                                 <button
                                     onClick={() => {
                                         setMenuOpen(null)
@@ -1155,6 +1189,14 @@ export default function AlumnosPanel({ token }: Props) {
                     alumno={editing}
                     onClose={() => setEditing(null)}
                     onSaved={(updated) => setAlumnos((prev) => prev.map((a) => (a.id === updated.id ? updated : a)))}
+                />
+            )}
+
+            {certificado && (
+                <CertificadoModal
+                    alumno={certificado}
+                    curso={certificado.careerId ? config[certificado.careerId] : undefined}
+                    onClose={() => setCertificado(null)}
                 />
             )}
 

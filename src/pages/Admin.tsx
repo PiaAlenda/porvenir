@@ -41,7 +41,7 @@ const tabs = {
     contrato: {
         label: "Contrato",
         icon: FileText,
-        description: "Subí el contrato en Word que se imprime y se completa con los datos de cada alumno.",
+        description: "Hay un contrato para carreras y otro para cursos. Se imprime el que corresponde y se completa con los datos de cada alumno.",
     },
     ajustes: {
         label: "Ajustes",

@@ -23,11 +23,13 @@ import { api } from "@/api"
 import ConfirmDialog from "@/components/admin/ConfirmDialog"
 import { useSiteConfig } from "@/siteConfig"
 import {
-    CONTRACT_CONTENT,
+    CONTRACT_KIND_LABELS,
     CONTRACT_MARKER_LABELS,
     CONTRACT_MARKERS,
     EXTRA_STUDENT_MARKERS,
     MARKER_SPLIT_RE,
+    getDefaultContract,
+    type ContractKind,
     type ContractMarker,
 } from "@/pdf/contractContent"
 import { parseContractDocx } from "@/pdf/parseContractDocx"
@@ -54,6 +56,10 @@ import {
 
 interface Props {
     token: string
+}
+
+interface EditorProps extends Props {
+    kind: ContractKind
 }
 
 type Tab = "encabezado" | "parrafo" | "clausulas"
@@ -124,9 +130,65 @@ const HELP_STEPS = [
     "Tocá «Ver PDF» para ver cómo queda y después «Guardar cambios».",
 ]
 
+const KIND_KEY = "admin:contrato-tipo"
+const KINDS: ContractKind[] = ["carrera", "curso"]
+
+/** Elige qué contrato se edita: el de las carreras o el de los cursos. */
 export default function ContratoPanel({ token }: Props) {
-    const { contract, refresh, formOptions } = useSiteConfig()
-    const saved = useMemo(() => contract ?? CONTRACT_CONTENT, [contract])
+    const [kind, setKind] = useState<ContractKind>(() => {
+        try {
+            return sessionStorage.getItem(KIND_KEY) === "curso" ? "curso" : "carrera"
+        } catch {
+            return "carrera"
+        }
+    })
+    const choose = (next: ContractKind) => {
+        setKind(next)
+        try {
+            sessionStorage.setItem(KIND_KEY, next)
+        } catch {
+            /* sin sessionStorage: no se recuerda, no pasa nada */
+        }
+    }
+
+    return (
+        <div>
+            <div className="max-w-6xl mx-auto mb-4">
+                <p className="text-xs font-bold text-gray-500 mb-1.5">¿Qué contrato querés ver?</p>
+                <div role="tablist" aria-label="Tipo de contrato" className="inline-grid grid-cols-2 gap-1 rounded-2xl bg-white ring-1 ring-gray-200 p-1">
+                    {KINDS.map((k) => (
+                        <button
+                            key={k}
+                            type="button"
+                            role="tab"
+                            aria-selected={kind === k}
+                            onClick={() => choose(k)}
+                            className={`h-11 px-5 rounded-xl text-sm font-black transition-colors cursor-pointer ${
+                                kind === k ? "bg-[#4d0706] text-[#ffcc00]" : "text-gray-500 hover:bg-gray-50"
+                            }`}
+                        >
+                            Contrato de {CONTRACT_KIND_LABELS[k]}
+                        </button>
+                    ))}
+                </div>
+                <p className="mt-1.5 text-xs text-gray-500 font-medium">
+                    {kind === "curso"
+                        ? "Se imprime para quienes se inscriben a un curso."
+                        : "Se imprime para quienes se inscriben a una carrera."}{" "}
+                    Si tenés cambios sin guardar y cambiás de contrato, quedan guardados como borrador.
+                </p>
+            </div>
+            {/* La key reinicia el editor al cambiar de contrato: cada uno tiene su borrador. */}
+            <ContratoEditor key={kind} token={token} kind={kind} />
+        </div>
+    )
+}
+
+function ContratoEditor({ token, kind }: EditorProps) {
+    const { contract: careerContract, courseContract, refresh, formOptions } = useSiteConfig()
+    const contract = kind === "curso" ? courseContract : careerContract
+    const original = useMemo(() => getDefaultContract(kind), [kind])
+    const saved = useMemo(() => contract ?? original, [contract, original])
     const savedSnap = useMemo(() => snapshot(toDraft(saved)), [saved])
 
     const [draft, setDraft] = useState<Draft>(() => toDraft(saved))
@@ -190,7 +252,7 @@ export default function ContratoPanel({ token }: Props) {
         setSyncedSnap(savedSnap)
         const wasDirty = baseSnap !== null && snapshot(draft) !== baseSnap
         if (!wasDirty) {
-            const stored = readStored()
+            const stored = readStored(kind)
             if (stored && stored.base === savedSnap && snapshot(stored.draft) !== savedSnap) {
                 setDraft(stored.draft)
                 setNotice("Recuperamos los cambios que no habías guardado.")
@@ -204,9 +266,9 @@ export default function ContratoPanel({ token }: Props) {
     // Borrador automático, para no perder nada si se cambia de pestaña.
     useEffect(() => {
         if (baseSnap === null) return
-        if (dirty) writeStored({ base: baseSnap, draft })
-        else if (readStored()?.base === baseSnap) writeStored(null)
-    }, [draft, dirty, baseSnap])
+        if (dirty) writeStored(kind, { base: baseSnap, draft })
+        else if (readStored(kind)?.base === baseSnap) writeStored(kind, null)
+    }, [draft, dirty, baseSnap, kind])
 
     useEffect(() => {
         if (!dirty) return
@@ -303,14 +365,14 @@ export default function ContratoPanel({ token }: Props) {
         if (!content.clauses.length) return setError("Agregá al menos una cláusula.")
         setSaving(true)
         try {
-            const res = await api.saveContract(token, content)
+            const res = await api.saveContract(token, content, kind)
             const fresh = toDraft(res.contract)
-            writeStored(null)
+            writeStored(kind, null)
             setDraft(fresh)
             setBaseSnap(snapshot(fresh))
             setDeleted(null)
             await refresh()
-            setNotice("¡Guardado! Desde ahora los contratos se imprimen con este texto.")
+            setNotice(`¡Guardado! Desde ahora los contratos de ${kind === "curso" ? "cursos" : "carreras"} se imprimen con este texto.`)
         } catch (err) {
             setError(err instanceof Error ? err.message : "No se pudo guardar el contrato.")
         } finally {
@@ -319,7 +381,7 @@ export default function ContratoPanel({ token }: Props) {
     }
 
     const discard = () => {
-        writeStored(null)
+        writeStored(kind, null)
         setDraft(toDraft(saved))
         setBaseSnap(savedSnap)
         setDeleted(null)
@@ -331,11 +393,11 @@ export default function ContratoPanel({ token }: Props) {
         setSaving(true)
         setError("")
         try {
-            await api.resetContract(token)
-            writeStored(null)
-            const original = toDraft(CONTRACT_CONTENT)
-            setDraft(original)
-            setBaseSnap(snapshot(original))
+            await api.resetContract(token, kind)
+            writeStored(kind, null)
+            const fresh = toDraft(original)
+            setDraft(fresh)
+            setBaseSnap(snapshot(fresh))
             await refresh()
             setConfirmReset(false)
             setNotice("Se volvió al contrato original de la escuela.")
@@ -895,7 +957,7 @@ export default function ContratoPanel({ token }: Props) {
             {confirmReset && (
                 <ConfirmDialog
                     title="Volver al contrato original"
-                    message="Se deja de usar el contrato personalizado y los contratos vuelven a imprimirse con el texto original de la escuela."
+                    message={`Se deja de usar el contrato personalizado y los contratos de ${kind === "curso" ? "cursos" : "carreras"} vuelven a imprimirse con el texto original de la escuela.`}
                     confirmLabel="Volver al original"
                     busy={saving}
                     error={error}

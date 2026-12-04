@@ -21,8 +21,10 @@ export const DEFAULT_COURSE_IMAGES: Record<string, string> = {
 
 interface SiteConfigValue {
     config: SiteConfigMap
-    /** Contrato subido por el admin, o null si se usa el original. */
+    /** Contrato de carreras subido por el admin, o null si se usa el original. */
     contract: ContractContent | null
+    /** Contrato de cursos subido por el admin, o null si se usa el original. */
+    courseContract: ContractContent | null
     formOptions: FormOptions
     refresh: () => Promise<void>
 }
@@ -30,6 +32,7 @@ interface SiteConfigValue {
 const Ctx = createContext<SiteConfigValue>({
     config: {},
     contract: null,
+    courseContract: null,
     formOptions: DEFAULT_FORM_OPTIONS,
     refresh: () => Promise.resolve(),
 })
@@ -37,6 +40,7 @@ const Ctx = createContext<SiteConfigValue>({
 export function SiteConfigProvider({ children }: { children: ReactNode }) {
     const [config, setConfig] = useState<SiteConfigMap>({})
     const [contract, setContract] = useState<ContractContent | null>(null)
+    const [courseContract, setCourseContract] = useState<ContractContent | null>(null)
     const [formOptions, setFormOptions] = useState<FormOptions>(DEFAULT_FORM_OPTIONS)
 
     const refresh = useCallback(
@@ -48,8 +52,10 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
                     const merged = mergeFormOptions(r.formOptions)
                     setFormOptions(merged)
                     setContractFormFields(merged.campos)
-                    setCustomContract(r.contract)
+                    setCustomContract(r.contract, "carrera")
+                    setCustomContract(r.contractCursos, "curso")
                     setContract(r.contract ?? null)
+                    setCourseContract(r.contractCursos ?? null)
                 })
                 .catch(() => {}),
         [],
@@ -59,7 +65,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
         refresh()
     }, [refresh])
 
-    return <Ctx.Provider value={{ config, contract, formOptions, refresh }}>{children}</Ctx.Provider>
+    return <Ctx.Provider value={{ config, contract, courseContract, formOptions, refresh }}>{children}</Ctx.Provider>
 }
 
 export function useSiteConfig(): SiteConfigValue {

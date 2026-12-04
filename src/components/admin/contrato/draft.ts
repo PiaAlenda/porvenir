@@ -1,4 +1,4 @@
-import type { ContractContent } from "@/pdf/contractContent"
+import type { ContractContent, ContractKind } from "@/pdf/contractContent"
 
 /** Borrador del contrato mientras se edita en el panel. */
 
@@ -17,7 +17,8 @@ export interface Draft {
 }
 
 export const MAX_TEXT = 6000
-const STORAGE_KEY = "admin-contrato-borrador"
+/** Un borrador por contrato: el de carreras conserva la clave de siempre. */
+const storageKey = (kind: ContractKind) => (kind === "curso" ? "admin-contrato-cursos-borrador" : "admin-contrato-borrador")
 
 /** Alumno de ejemplo para el PDF de prueba y para los ejemplos de cada dato. */
 export const SAMPLE = {
@@ -109,19 +110,19 @@ export interface StoredDraft {
     draft: Draft
 }
 
-export function readStored(): StoredDraft | null {
+export function readStored(kind: ContractKind): StoredDraft | null {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY)
+        const raw = localStorage.getItem(storageKey(kind))
         return raw ? (JSON.parse(raw) as StoredDraft) : null
     } catch {
         return null
     }
 }
 
-export function writeStored(value: StoredDraft | null): void {
+export function writeStored(kind: ContractKind, value: StoredDraft | null): void {
     try {
-        if (value) localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
-        else localStorage.removeItem(STORAGE_KEY)
+        if (value) localStorage.setItem(storageKey(kind), JSON.stringify(value))
+        else localStorage.removeItem(storageKey(kind))
     } catch {
         /* sin acceso a localStorage: no pasa nada */
     }

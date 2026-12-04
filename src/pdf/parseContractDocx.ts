@@ -207,7 +207,9 @@ function insertMarkers(intro: string): string {
         [new RegExp(`(departamento\\s*:?\\s*)${BLANK}`, "i"), "DEPARTAMENTO"],
         [new RegExp(`(Celular\\s*(?:N[°º.]*)?\\s*:?\\s*)${BLANK}`, "i"), "CELULAR"],
         [new RegExp(`(fecha\\s+de\\s+nacimiento\\s*:?\\s*)${DATE_BLANK}`, "i"), "FECHA_NACIMIENTO"],
-        [new RegExp(`(e-?mail\\s*:?\\s*)${BLANK}`, "i"), "EMAIL"],
+        // Algunos Word dejan una sola raya en lugar de "__/__/__".
+        [new RegExp(`(fecha\\s+de\\s+nacimiento\\s*:?\\s*)${BLANK}`, "i"), "FECHA_NACIMIENTO"],
+        [new RegExp(`(e-?ma?i?l\\s*:?\\s*)${BLANK}`, "i"), "EMAIL"],
         [new RegExp(`(especialidad|curso|carrera)(\\s*:?\\s*)${BLANK}`, "i"), "CURSO"],
     ]
     let out = intro

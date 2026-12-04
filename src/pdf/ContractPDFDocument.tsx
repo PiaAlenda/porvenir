@@ -1,5 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer"
-import { BLANK_LINE, MARKER_SPLIT_RE, MARKER_TOKEN_RE, getContractContent, type ContractContent } from "./contractContent"
+import { BLANK_LINE, MARKER_SPLIT_RE, MARKER_TOKEN_RE, getContractContent, type ContractContent, type ContractKind } from "./contractContent"
 import { LOGO_OBREROS_PORVENIR, LOGO_SOCORROS_MUTUOS, FIRMA_REPRESENTANTE_LEGAL } from "./contractAssets"
 
 export interface ContractPDFProps {
@@ -21,6 +21,8 @@ export interface ContractPDFProps {
     values?: Record<string, string>
     /** Contrato a dibujar. Si falta, se usa el vigente (el subido por el admin o el de fábrica). */
     content?: ContractContent
+    /** Si no viene `content`: el contrato de carreras o el de cursos. Por defecto, carreras. */
+    kind?: ContractKind
 }
 
 const styles = StyleSheet.create({
@@ -218,7 +220,7 @@ function IntroParagraph({ data, content }: { data: ContractPDFProps; content: Co
 }
 
 export default function ContractPDFDocument(data: ContractPDFProps) {
-    const content = data.content ?? getContractContent()
+    const content = data.content ?? getContractContent(data.kind)
     return (
         <Document
             title={`Contrato de Servicio - ${data.fullName || "Alumno"}`}

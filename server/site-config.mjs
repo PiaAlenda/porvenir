@@ -50,6 +50,14 @@ const MAX_SUBJECTS_PER_ENTRY = 30
 export const FORM_OPTIONS_KEY = "__formulario__"
 /** Contrato personalizado subido por el admin. Mismo criterio: no es un curso. */
 export const CONTRACT_KEY = "__contrato__"
+/** Contrato de los cursos: es distinto del de las carreras y se guarda aparte. */
+export const COURSE_CONTRACT_KEY = "__contrato_cursos__"
+const CONTRACT_KEYS = { carrera: CONTRACT_KEY, curso: COURSE_CONTRACT_KEY }
+
+/** "curso" o "carrera". Cualquier otro valor se toma como "carrera", el contrato de siempre. */
+export function parseContractKind(raw) {
+  return raw === "curso" ? "curso" : "carrera"
+}
 export const DEFAULT_ANIOS_DIVISIONES = ["1 año"]
 const MAX_FORM_ITEMS = 40
 const MAX_FORM_ITEM_LENGTH = 60
@@ -438,6 +446,7 @@ function buildConfig(stored) {
   // no se filtren como si fueran una carrera en el cliente.
   delete merged[FORM_OPTIONS_KEY]
   delete merged[CONTRACT_KEY]
+  delete merged[COURSE_CONTRACT_KEY]
   return merged
 }
 
@@ -526,24 +535,25 @@ export function normalizeContract(raw) {
   return out
 }
 
-/** Contrato subido por el admin, o null si se usa el que viene en el código. */
-export async function getContract() {
-  const stored = (await readStored())[CONTRACT_KEY]
+/** Contrato subido por el admin para ese tipo, o null si se usa el que viene en el código. */
+export async function getContract(kind = "carrera") {
+  const stored = (await readStored())[CONTRACT_KEYS[parseContractKind(kind)]]
   return normalizeContract(stored?.content)
 }
 
-export async function updateContract(raw) {
+export async function updateContract(raw, kind = "carrera") {
   const content = normalizeContract(raw)
   if (!content) throw new PublicError("El contrato no tiene contenido para guardar.", 400)
-  const saved = await updateItem(CONTRACT_KEY, { content, updatedAt: new Date().toISOString() })
+  const saved = await updateItem(CONTRACT_KEYS[parseContractKind(kind)], { content, updatedAt: new Date().toISOString() })
   return normalizeContract(saved?.content)
 }
 
-/** Vuelve al contrato por defecto. */
-export async function resetContract() {
+/** Vuelve al contrato por defecto de ese tipo. */
+export async function resetContract(kind = "carrera") {
+  const key = CONTRACT_KEYS[parseContractKind(kind)]
   const stored = await readStored()
-  if (!stored[CONTRACT_KEY]) return
-  await removeStored(CONTRACT_KEY)
+  if (!stored[key]) return
+  await removeStored(key)
 }
 
 /**

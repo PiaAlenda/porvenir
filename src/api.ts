@@ -5,7 +5,7 @@ import {
     updateAdminSession,
 } from "@/lib/adminSession"
 
-import type { ContractContent } from "@/pdf/contractContent"
+import type { ContractContent, ContractKind } from "@/pdf/contractContent"
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "")
 
@@ -82,6 +82,8 @@ export interface Alumno {
     fotoCuil?: string
     /** La escuela confirmó la inscripción (pagó). Sin marcar = preinscripto. */
     inscripto?: boolean
+    /** Aprobó el curso: habilita la descarga del certificado. */
+    aprobado?: boolean
     /** Se inscribió con la carrera marcada "Sin cupo": queda suplente sin importar la posición. */
     sinCupoAlInscribirse?: boolean
     createdAt?: string
@@ -543,21 +545,21 @@ export const api = {
     },
 
     async getConfig() {
-        return request<{ cursos: SiteConfigMap; formOptions: FormOptions; contract?: ContractContent | null }>("/api/config")
+        return request<{ cursos: SiteConfigMap; formOptions: FormOptions; contract?: ContractContent | null; contractCursos?: ContractContent | null }>("/api/config")
     },
 
-    /** Reemplaza el contrato por el que se armó a partir de un .docx. */
-    async saveContract(token: string, contract: ContractContent) {
-        return authedRequest<{ contract: ContractContent }>("/api/contract", {
+    /** Reemplaza el contrato (de carreras o de cursos) por el que se armó en el panel. */
+    async saveContract(token: string, contract: ContractContent, kind: ContractKind = "carrera") {
+        return authedRequest<{ contract: ContractContent }>(`/api/contract?tipo=${kind}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json", ...auth(token) },
             body: JSON.stringify(contract),
         })
     },
 
-    /** Vuelve al contrato original de la escuela. */
-    async resetContract(token: string) {
-        return authedRequest<{ ok: boolean }>("/api/contract", { method: "DELETE", headers: auth(token) })
+    /** Vuelve al contrato original de la escuela (de carreras o de cursos). */
+    async resetContract(token: string, kind: ContractKind = "carrera") {
+        return authedRequest<{ ok: boolean }>(`/api/contract?tipo=${kind}`, { method: "DELETE", headers: auth(token) })
     },
 
     async updateFormOptions(token: string, campos: FormFieldConfig[]) {

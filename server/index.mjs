@@ -34,6 +34,7 @@ import {
   getContract,
   updateContract,
   resetContract,
+  parseContractKind,
 } from "./site-config.mjs"
 import {
   authenticate,
@@ -686,6 +687,8 @@ app.put("/api/inscripciones/:id", requireAdmin, async (req, res) => {
   // Confirmación manual de la inscripción (el alumno pagó). Solo el admin la
   // marca; el formulario público nunca la envía.
   if (body.inscripto !== undefined) patch.inscripto = body.inscripto === true || body.inscripto === "true"
+  // Aprobó el curso: habilita el certificado en el panel.
+  if (body.aprobado !== undefined) patch.aprobado = body.aprobado === true || body.aprobado === "true"
   const updated = await updateAlumno(req.params.id, patch)
   if (!updated) return res.status(404).json({ error: "No existe la inscripción" })
   res.json({ inscripcion: updated })
@@ -764,8 +767,13 @@ app.get("/api/inscripciones/:id/ficha", requireAdmin, async (req, res) => {
 /* ---------- config de cursos ---------- */
 
 app.get("/api/config", async (_req, res) => {
-  const [cursos, formOptions, contract] = await Promise.all([getPublicConfig(), getFormOptions(), getContract()])
-  res.json({ cursos, formOptions, contract })
+  const [cursos, formOptions, contract, contractCursos] = await Promise.all([
+    getPublicConfig(),
+    getFormOptions(),
+    getContract("carrera"),
+    getContract("curso"),
+  ])
+  res.json({ cursos, formOptions, contract, contractCursos })
 })
 
 /**
@@ -774,7 +782,7 @@ app.get("/api/config", async (_req, res) => {
  */
 app.put("/api/contract", requireAdmin, async (req, res) => {
   try {
-    const contract = await updateContract(req.body || {})
+    const contract = await updateContract(req.body || {}, parseContractKind(req.query.tipo))
     res.json({ contract })
   } catch (err) {
     if (err instanceof PublicError) {
@@ -786,7 +794,7 @@ app.put("/api/contract", requireAdmin, async (req, res) => {
 
 app.delete("/api/contract", requireAdmin, async (_req, res) => {
   try {
-    await resetContract()
+    await resetContract(parseContractKind(req.query.tipo))
     res.json({ ok: true })
   } catch (err) {
     if (err instanceof PublicError) {

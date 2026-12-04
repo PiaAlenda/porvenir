@@ -3,7 +3,7 @@ import type { InscriptionFormValues } from "@/components/features/home/form/vali
 import { separarMultiple } from "@/components/features/home/form/formSchema"
 import { SEXO_LABELS } from "@/components/features/home/form/options"
 import type { ContractPDFProps } from "./ContractPDFDocument"
-import { getContractFormFields } from "./contractContent"
+import { contractKindFor, getContractFormFields } from "./contractContent"
 
 function pad(n: number): string {
     return String(n).padStart(2, "0")
@@ -83,6 +83,7 @@ export function mapAlumnoToContractProps(alumno: Alumno): ContractPDFProps {
         email: alumno.email || "",
         courseName: alumno.courseTitle || "",
         currentDate: todayFormatted(),
+        kind: contractKindFor(alumno.careerId),
     }
 }
 
@@ -103,6 +104,7 @@ export function mapFormValuesToContractProps(
         email: values.email || "",
         courseName: values.courseTitle || courseTitleFallback || "",
         currentDate: todayFormatted(),
+        kind: contractKindFor(values.careerId, values.tipoPropuesta),
     }
 }
 
