@@ -67,9 +67,9 @@ export function textoCertificado(alumno: Alumno, d: CertificadoDatos): string {
     )
 }
 
-export async function downloadCertificadoPdf(alumno: Alumno, datos: CertificadoDatos): Promise<void> {
+function propsCertificado(alumno: Alumno, datos: CertificadoDatos): CertificadoPDFProps {
     const emision = parse(datos.emision) ?? new Date()
-    const props: CertificadoPDFProps = {
+    return {
         fondo: `${window.location.origin}/img/certificado-fondo.jpg`,
         lugarFecha: `San Juan ${fechaLarga(emision)}`,
         curso: datos.curso.trim(),
@@ -78,18 +78,58 @@ export async function downloadCertificadoPdf(alumno: Alumno, datos: CertificadoD
         firmaCargo: datos.firmaCargo.trim(),
         firmaNombre: datos.firmaNombre.trim(),
     }
+}
+
+async function cargarRenderer() {
     const [{ pdf }, { default: CertificadoPDFDocument }] = await Promise.all([
         import("@react-pdf/renderer"),
         import("./CertificadoPDFDocument"),
     ])
-    const blob = await pdf(<CertificadoPDFDocument {...props} />).toBlob()
+    return (alumno: Alumno, datos: CertificadoDatos) => pdf(<CertificadoPDFDocument {...propsCertificado(alumno, datos)} />).toBlob()
+}
+
+function descargar(blob: Blob, nombre: string): void {
     const url = URL.createObjectURL(blob)
-    const safeName = (alumno.apellido || "alumno").replace(/[^a-zA-Z0-9]+/g, "_")
     const link = document.createElement("a")
     link.href = url
-    link.download = `${safeName}_certificado.pdf`
+    link.download = nombre
     document.body.appendChild(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function nombreArchivo(texto: string): string {
+    return sinAcentos(texto).replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")
+}
+
+export async function downloadCertificadoPdf(alumno: Alumno, datos: CertificadoDatos): Promise<void> {
+    const render = await cargarRenderer()
+    const blob = await render(alumno, datos)
+    descargar(blob, `${nombreArchivo(alumno.apellido || "alumno") || "alumno"}_certificado.pdf`)
+}
+
+/**
+ * Genera el diploma de cada alumno y los baja todos juntos en un .zip
+ * (un PDF por alumno, nombrado Apellido_Nombre_DNI.pdf).
+ */
+export async function downloadCertificadosZip(
+    alumnos: Alumno[],
+    datos: CertificadoDatos,
+    onProgress?: (hechos: number, total: number) => void,
+): Promise<void> {
+    const [render, { default: JSZip }] = await Promise.all([cargarRenderer(), import("jszip")])
+    const zip = new JSZip()
+    const usados = new Set<string>()
+    for (let i = 0; i < alumnos.length; i++) {
+        const a = alumnos[i]
+        const base = nombreArchivo(`${a.apellido || ""} ${a.nombre || ""} ${a.numeroDocumento || ""}`) || "alumno"
+        let nombre = base
+        for (let n = 2; usados.has(nombre); n++) nombre = `${base}_${n}`
+        usados.add(nombre)
+        zip.file(`${nombre}.pdf`, await render(a, datos))
+        onProgress?.(i + 1, alumnos.length)
+    }
+    const blob = await zip.generateAsync({ type: "blob" })
+    descargar(blob, `Diplomas_${nombreArchivo(datos.curso) || "curso"}.zip`)
 }

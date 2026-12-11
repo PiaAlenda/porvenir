@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
 import { Award, Loader2, X } from "lucide-react"
 import type { Alumno, CursoConfig } from "@/api"
-import { downloadCertificadoPdf, textoCertificado, type CertificadoDatos } from "@/pdf/downloadCertificado"
+import { downloadCertificadoPdf, downloadCertificadosZip, textoCertificado, type CertificadoDatos } from "@/pdf/downloadCertificado"
 
 interface Props {
-    alumno: Alumno
+    /** Uno = un PDF; varios = un .zip con el diploma de cada uno. */
+    alumnos: Alumno[]
     curso?: CursoConfig
     onClose: () => void
 }
@@ -48,9 +49,12 @@ const inputClass =
     "w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#4d0706]/5 focus:border-[#4d0706]"
 const labelClass = "block text-[11px] font-black uppercase tracking-widest text-gray-500 mb-1.5"
 
-export default function CertificadoModal({ alumno, curso, onClose }: Props) {
+export default function CertificadoModal({ alumnos, curso, onClose }: Props) {
+    const alumno = alumnos[0]
+    const lote = alumnos.length > 1
     const [datos, setDatos] = useState<CertificadoDatos>(() => datosIniciales(alumno, curso))
     const [generando, setGenerando] = useState(false)
+    const [progreso, setProgreso] = useState<{ hechos: number; total: number } | null>(null)
     const [error, setError] = useState("")
 
     useEffect(() => {
@@ -75,12 +79,14 @@ export default function CertificadoModal({ alumno, curso, onClose }: Props) {
         try {
             const { desde, hasta, horas, firmaCargo, firmaNombre } = datos
             localStorage.setItem(storageKey(datos.curso.trim()), JSON.stringify({ desde, hasta, horas, firmaCargo, firmaNombre }))
-            await downloadCertificadoPdf(alumno, datos)
+            if (lote) await downloadCertificadosZip(alumnos, datos, (hechos, total) => setProgreso({ hechos, total }))
+            else await downloadCertificadoPdf(alumno, datos)
             onClose()
         } catch (err) {
             setError(err instanceof Error ? err.message : "No se pudo generar el certificado")
         } finally {
             setGenerando(false)
+            setProgreso(null)
         }
     }
 
@@ -94,9 +100,11 @@ export default function CertificadoModal({ alumno, curso, onClose }: Props) {
                 >
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <h3 className="text-lg font-black text-gray-900">Certificado de aprobación</h3>
+                            <h3 className="text-lg font-black text-gray-900">{lote ? "Diplomas de los aprobados" : "Certificado de aprobación"}</h3>
                             <p className="text-sm text-gray-500 font-medium mt-1">
-                                {alumno.apellido}, {alumno.nombre} · DNI {alumno.numeroDocumento}
+                                {lote
+                                    ? `${alumnos.length} alumnos aprobados · se descarga un .zip con un PDF por alumno`
+                                    : `${alumno.apellido}, ${alumno.nombre} · DNI ${alumno.numeroDocumento}`}
                             </p>
                         </div>
                         <button type="button" onClick={onClose} aria-label="Cerrar" className="w-9 h-9 grid place-items-center rounded-xl text-gray-400 hover:bg-gray-100 cursor-pointer">
@@ -139,7 +147,10 @@ export default function CertificadoModal({ alumno, curso, onClose }: Props) {
                         </div>
                     </div>
 
-                    <p className="text-xs text-gray-500 leading-relaxed bg-gray-50 rounded-xl p-3">{textoCertificado(alumno, datos)}</p>
+                    <p className="text-xs text-gray-500 leading-relaxed bg-gray-50 rounded-xl p-3">
+                        {lote && <span className="block font-bold text-gray-600 mb-1">Ejemplo (primer alumno):</span>}
+                        {textoCertificado(alumno, datos)}
+                    </p>
 
                     {error && <p className="text-sm font-bold text-red-600">{error}</p>}
 
@@ -153,7 +164,7 @@ export default function CertificadoModal({ alumno, curso, onClose }: Props) {
                             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-black text-white bg-[#4d0706] hover:bg-[#3a0504] disabled:opacity-60 cursor-pointer"
                         >
                             {generando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Award className="w-4 h-4" />}
-                            Descargar PDF
+                            {progreso ? `Generando ${progreso.hechos}/${progreso.total}...` : lote ? `Descargar ${alumnos.length} diplomas` : "Descargar PDF"}
                         </button>
                     </div>
                 </form>
